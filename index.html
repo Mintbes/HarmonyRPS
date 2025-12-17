@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harmony RPS</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"
+        type="application/javascript"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c0e18 0%, #0b1a33 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            /* Vertical Center */
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            position: relative;
+            /* For bg-logo relative positioning */
+        }
+
+        /* Harmony Logo Overlay */
+        .bg-logo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 800px;
+            /* Large background logo */
+            opacity: 0.1;
+            /* Increased opacity slightly for visibility */
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            text-align: center;
+            margin-top: 0;
+            /* Centered, no offset */
+            padding: 40px;
+            background: rgba(27, 30, 43, 0.85);
+            /* Slightly darker for contrast against logo */
+            border: 1px solid rgba(4, 177, 231, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 0 40px rgba(0, 174, 233, 0.15);
+            width: 450px;
+            z-index: 10;
+        }
+
+        h1 {
+            color: #04B1E7;
+            /* Harmony Blue */
+            margin-bottom: 5px;
+            font-size: 2.5rem;
+            text-shadow: 0 0 10px rgba(4, 177, 231, 0.5);
+        }
+
+        h1 span {
+            color: #68F9BE;
+        }
+
+        /* Harmony Green */
+
+        p {
+            color: #a0aec0;
+            font-size: 1.1rem;
+        }
+
+        .btn {
+            padding: 20px;
+            width: 100px;
+            height: 100px;
+            font-size: 40px;
+            cursor: pointer;
+            border: none;
+            border-radius: 20px;
+            margin: 15px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: #252836;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-5px) scale(1.1);
+            box-shadow: 0 10px 25px rgba(4, 177, 231, 0.3);
+        }
+
+        .rock:hover {
+            background: #ff4757;
+            color: white;
+        }
+
+        .paper:hover {
+            background: #68F9BE;
+            color: #0b1a33;
+        }
+
+        .scissors:hover {
+            background: #04B1E7;
+            color: white;
+        }
+
+        #status {
+            margin-top: 30px;
+            padding: 15px;
+            font-size: 18px;
+            min-height: 30px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            color: #68F9BE;
+        }
+
+        /* Wallet & Dropdown */
+
+
+        /* Updated Wallet Pill Design */
+        #wallet-container {
+            display: flex;
+            align-items: center;
+            background: rgba(31, 41, 55, 0.9);
+            border: 1px solid rgba(104, 249, 190, 0.3);
+            border-radius: 50px;
+            padding: 5px;
+            /* Symmetric padding for centering */
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+        }
+
+        #wallet-container:hover {
+            border-color: #68F9BE;
+            box-shadow: 0 0 15px rgba(104, 249, 190, 0.2);
+        }
+
+        #wallet-balance {
+            font-weight: 700;
+            color: #68F9BE;
+            margin-left: 15px;
+            /* Added left spacing */
+            margin-right: 15px;
+            font-size: 14px;
+            text-shadow: 0 0 10px rgba(104, 249, 190, 0.4);
+            white-space: nowrap;
+        }
+
+        #wallet-btn {
+            background: #04B1E7;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+        }
+
+        #wallet-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(4, 177, 231, 0.4);
+            background: #0396c2;
+        }
+
+        #dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 55px;
+            background: #1f2937;
+            min-width: 160px;
+            box-shadow: 0px 10px 25px rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #dropdown div {
+            color: #e2e8f0;
+            padding: 14px 20px;
+            text-decoration: none;
+            display: block;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        #dropdown div:hover {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        .show {
+            display: block !important;
+        }
+
+        .logo-header {
+            width: 50px;
+            margin-bottom: -10px;
+            vertical-align: middle;
+        }
+
+        /* Victory Modal */
+        #victory-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .trophy-img {
+            width: 300px;
+            filter: drop-shadow(0 0 30px #04B1E7);
+            animation: float 3s ease-in-out infinite, pulseGlow 2s infinite;
+        }
+
+        .victory-text {
+            font-size: 3rem;
+            color: #68F9BE;
+            margin-top: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 20px #68F9BE;
+            animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-20px) rotate(2deg);
+            }
+
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+        }
+
+        @keyframes pulseGlow {
+            0% {
+                filter: drop-shadow(0 0 20px #04B1E7);
+            }
+
+            50% {
+                filter: drop-shadow(0 0 50px #68F9BE);
+            }
+
+            100% {
+                filter: drop-shadow(0 0 20px #04B1E7);
+            }
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-20px) rotate(2deg);
+            }
+
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+        }
+
+        @keyframes pulseGlow {
+            0% {
+                filter: drop-shadow(0 0 20px #04B1E7);
+            }
+
+            50% {
+                filter: drop-shadow(0 0 50px #68F9BE);
+            }
+
+            100% {
+                filter: drop-shadow(0 0 20px #04B1E7);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0);
+            }
+
+            to {
+                transform: scale(1);
+            }
+        }
+
+        .selected {
+            border: 2px solid #68F9BE !important;
+            box-shadow: 0 0 20px #68F9BE !important;
+            transform: scale(1.1) !important;
+            opacity: 1 !important;
+            background: #2d3748 !important;
+        }
+
+        .dimmed {
+            opacity: 0.3;
+            transform: scale(0.95);
+            filter: grayscale(80%);
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Victory Modal Overlay -->
+    <div id="victory-modal" onclick="closeVictory()">
+        <img src="victory_trophy.png" class="trophy-img">
+        <div class="victory-text">YOU WON!</div>
+        <p style="color:white">Click to continue</p>
+    </div>
+
+    <!-- Harmony Background Logo -->
+    <img src="harmony_logo.png" class="bg-logo" alt="Harmony Background">
+
+    <!-- Navbar -->
+    <div class="navbar">
+        <div id="wallet-container">
+            <div id="wallet-balance" style="display:none;">0.00 ONE</div>
+            <div id="wallet-btn" onclick="handleWalletClick()">Connect Wallet</div>
+            <div id="dropdown">
+                <div onclick="disconnectWallet()">Disconnect</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Rock Paper Scissors</h1>
+
+        <!-- PLAYER SECTION -->
+        <h2 style="color: #68F9BE; margin-bottom: 5px; text-shadow: 0 0 10px rgba(104, 249, 190, 0.3);">ONE Lover</h2>
+        <div class="game-area" id="player-area">
+            <button id="btn-0" class="btn rock" onclick="play(0)">🪨</button>
+            <button id="btn-1" class="btn paper" onclick="play(1)">📄</button>
+            <button id="btn-2" class="btn scissors" onclick="play(2)">✂️</button>
+        </div>
+
+        <!-- STATUS MIDDLE -->
+        <div id="status" style="margin: 20px 0;">Ready to play...</div>
+
+        <!-- CPU SECTION -->
+        <h2 style="color: #04B1E7; margin-bottom: 5px; text-shadow: 0 0 10px rgba(4, 177, 231, 0.3);">CPU</h2>
+        <div class="game-area" id="cpu-area" style="pointer-events: none;">
+            <button id="cpu-btn-0" class="btn rock dimmed">🪨</button>
+            <button id="cpu-btn-1" class="btn paper dimmed">📄</button>
+            <button id="cpu-btn-2" class="btn scissors dimmed">✂️</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- TEXT ASSETS (Dynamic English) ---
+        const MESSAGES = {
+            commit_start: [
+                "🤫 Weapon selected. Nobody saw that.",
+                "📦 Locking your move in a cryptographic vault…",
+                "🔒 Hashing rock, paper or scissors… no peeking.",
+                "🕶️ Stone-cold face. Commit sent.",
+                "🧙 Casting the secrecy spell…",
+                "🧬 Encoding your destiny in pure math.",
+                "🛡️ Move armed and hidden."
+            ],
+            mining_commit: [
+                "⛏️ Harmony is forging your move…",
+                "🧱 Carving your decision into the chain.",
+                "🌊 Synchronizing with Harmony shards…",
+                "🔗 Anchoring your fate on-chain.",
+                "🛠️ Blocks assembling. Stay cool.",
+                "🎶 Harmony humming… almost there."
+            ],
+            waiting: [
+                "⏱️ Fair play mode engaged.",
+                "🧊 Cooling down. No funny business.",
+                "🧠 CPU pretending to think…",
+                "🕵️ Anti-cheat elves at work.",
+                "💤 Blockchain blinked. Waiting one breath.",
+                "👀 No rushing destiny."
+            ],
+            reveal_prompt: [
+                "🔓 The vault is ready. Reveal your move.",
+                "🗡️ Unsheathe your choice.",
+                "📜 Sign the scroll. Truth comes out.",
+                "🔦 Time to shine the light.",
+                "🗝️ Break the seal.",
+                "🎭 Masks off. Show your hand."
+            ],
+            mining_reveal: [
+                "🥁 Let the math decide…",
+                "🔮 Entropy intensifying…",
+                "🤖 CPU running ancient algorithms…",
+                "⚖️ Balancing probabilities…",
+                "🧮 Pure logic at work.",
+                "🌐 Harmony reaching consensus…"
+            ],
+            win: [
+                "🏆 Victory sealed on-chain!",
+                "👑 You outplayed the machine.",
+                "💰 Harmony smiles upon you.",
+                "😎 Clean win. Cryptographically proven.",
+                "🤖 Machine defeated. Funds liberated.",
+                "🚀 Straight to the payout layer."
+            ],
+            lose: [
+                "💀 The chain was not on your side.",
+                "🤖 CPU sends its regards.",
+                "📉 Statistically unfortunate.",
+                "🪦 Buried by pure math.",
+                "😬 Consensus disagreed with you.",
+                "🔄 Reload. Recalculate. Retry."
+            ],
+            draw: [
+                "🤝 Perfect balance. Nobody wins.",
+                "⚖️ Consensus achieved: draw.",
+                "🪞 Same move, same fate.",
+                "😐 Mutual destruction avoided.",
+                "🔁 Time loop detected.",
+                "🧘 Harmony remains… harmonious."
+            ]
+        };
+
+        function getMsg(category) {
+            const list = MESSAGES[category];
+            return list[Math.floor(Math.random() * list.length)];
+        }
+
+        // --- CONFIGURATION ---
+        const CONTRACT_ADDRESS = "0x16aCCb9E1d61C4F12aA8F8e4350f7e15D1072D12"; // V4 Faucet Secure (Auto-Reset)
+
+        const ABI = [
+            "function commitPlay(bytes32 _commit) external", // No longer payable
+            "function revealPlay(uint8 _move, bytes32 _secret) external",
+            "event GameCommitted(address indexed player, uint256 bet)", // Bet is 0
+            "event GameRevealed(address indexed player, uint8 pMove, uint8 cMove, string result, uint256 payout)",
+            "function games(address) view returns (bytes32 commit, uint256 commitBlock, uint256 bet, uint256 timestamp)"
+        ];
+
+        let provider, signer, contract;
+        let isConnected = false;
+        let activeMove = null;
+        let activeSecret = null;
+        let resetTimer = null; // Track reset timer
+
+        // --- CRYPTO HELPERS ---
+        function generateSecret() {
+            return ethers.utils.hexlify(ethers.utils.randomBytes(32));
+        }
+
+        function getCommitHash(move, secret) {
+            return ethers.utils.solidityKeccak256(["uint8", "bytes32"], [move, secret]);
+        }
+
+        // --- GAME LOGIC V3 ---
+        async function play(move) {
+            if (!contract) { alert("Connect wallet first!"); return; }
+
+            // RESET PREVIOUS GAME STATE
+            if (resetTimer) clearTimeout(resetTimer);
+            resetUI();
+
+            // HIGHLIGHT SELECTION (Safe)
+            document.getElementById(`btn-${move}`).classList.add("selected");
+            // Dim others
+            [0, 1, 2].filter(m => m !== move).forEach(m => {
+                document.getElementById(`btn-${m}`).classList.add("dimmed");
+            });
+
+            try {
+                // 1. GENERATE SECRET
+                activeMove = move;
+                activeSecret = generateSecret();
+                let moveName = ["🪨", "📄", "✂️"][move];
+                // let moveName unused in status now
+
+                // 2. COMPUTE COMMIT HASH
+                let commitHash = getCommitHash(move, activeSecret);
+
+                console.log(`Step 1: Committing Move: ${moveName}`);
+                console.log(`Hash: ${commitHash}`);
+
+                // 3. SEND COMMIT TX
+                document.getElementById("status").innerText = getMsg('commit_start') + " (Sign Tx 1/2)";
+
+                // Bet is fixed 0.1 ONE for simplicity in UI, but contract allows more.
+                // We send 0.1 ONE.
+                const tx = await contract.commitPlay(commitHash, {
+                    gasPrice: ethers.utils.parseUnits("100", "gwei")
+                });
+
+                document.getElementById("status").innerText = getMsg('mining_commit');
+                await tx.wait();
+
+                document.getElementById("status").innerText = getMsg('waiting');
+
+                // 4. WAIT
+                setTimeout(() => doReveal(), 4000);
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById("status").innerText = "💥 Failed to hide move: " + (err.reason || err.message).substring(0, 40);
+                resetUI();
+            }
+        }
+
+        async function doReveal() {
+            try {
+                // let moveName = ["🪨", "📄", "✂️"][activeMove];
+                document.getElementById("status").innerText = getMsg('reveal_prompt') + " (Sign Tx 2/2)";
+
+                console.log(`Step 2: Revealing...`);
+
+                const tx = await contract.revealPlay(activeMove, activeSecret, {
+                    gasPrice: ethers.utils.parseUnits("100", "gwei")
+                });
+
+                document.getElementById("status").innerText = getMsg('mining_reveal');
+                await tx.wait();
+
+                // Result will be handled by Event Listener
+
+            } catch (err) {
+                console.error(err);
+                if (err.message.includes("Timeout")) {
+                    document.getElementById("status").innerText = "🐢 Too slow! The round timed out.";
+                } else {
+                    document.getElementById("status").innerText = "💀 Error revealing! Did you blink?";
+                }
+                resetUI();
+            }
+        }
+
+        function resetUI() {
+            [0, 1, 2].forEach(m => {
+                const btn = document.getElementById(`btn-${m}`);
+                if (btn) {
+                    btn.classList.remove("selected");
+                    btn.classList.remove("dimmed");
+                }
+                const cpuBtn = document.getElementById(`cpu-btn-${m}`);
+                if (cpuBtn) {
+                    cpuBtn.classList.remove("selected");
+                    cpuBtn.classList.add("dimmed");
+                    cpuBtn.style.borderColor = "";
+                    cpuBtn.style.boxShadow = "";
+                }
+            });
+        }
+
+        function handleWalletClick() {
+            if (!isConnected) {
+                connectWallet();
+            } else {
+                // Toggle Dropdown
+                document.getElementById("dropdown").classList.toggle("show");
+            }
+        }
+
+        // Close dropdown if clicked outside
+        window.onclick = function (event) {
+            if (!event.target.matches('#wallet-btn')) {
+                document.getElementById("dropdown").classList.remove("show");
+            }
+        }
+
+        async function connectWallet() {
+            if (window.location.protocol === 'file:') {
+                alert("⚠️ ERROR: No puedes abrir esto con doble clic.\n\nTienes que usar el servidor local:\n1. Abre terminal en la carpeta.\n2. Escribe: python -m http.server 8000\n3. Entra a: http://localhost:8000");
+                return;
+            }
+
+            if (window.ethereum) {
+                // AUTO-CONNECT ON REFRESH
+                window.addEventListener('load', async () => {
+                    const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                    if (accounts.length > 0) {
+                        connectWallet();
+                    }
+                });
+
+                // Setup Auto-Refresh on Change
+                window.ethereum.on('accountsChanged', () => window.location.reload());
+                window.ethereum.on('chainChanged', () => window.location.reload());
+
+                try {
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                    await provider.send("eth_requestAccounts", []);
+
+                    // Force Switch to Harmony
+                    try {
+                        await window.ethereum.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: '0x63564C40' }], // 1666600000
+                        });
+                    } catch (switchError) {
+                        // This error code indicates that the chain has not been added to MetaMask.
+                        if (switchError.code === 4902) {
+                            try {
+                                await window.ethereum.request({
+                                    method: 'wallet_addEthereumChain',
+                                    params: [{
+                                        chainId: '0x63564C40',
+                                        chainName: 'Harmony Mainnet',
+                                        nativeCurrency: {
+                                            name: 'ONE',
+                                            symbol: 'ONE',
+                                            decimals: 18
+                                        },
+                                        rpcUrls: ['https://api.harmony.one'],
+                                        blockExplorerUrls: ['https://explorer.harmony.one/']
+                                    }],
+                                });
+                            } catch (addError) {
+                                throw addError;
+                            }
+                        } else {
+                            throw switchError;
+                        }
+                    }
+
+                    signer = provider.getSigner();
+                    const address = await signer.getAddress();
+                    document.getElementById("wallet-btn").innerText = address.substring(0, 6) + "..." + address.substring(38) + " ▾";
+                    console.log("Connected");
+                    isConnected = true;
+
+                    contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+                    console.log("Connected");
+
+                    // Listen for events
+                    setupListener();
+
+                    // Initial Balance Check
+                    updateBalance(address);
+
+                    // Check for stuck games
+                    checkExistingGame(address);
+
+                } catch (err) {
+                    alert("Error: " + (err.message || err));
+                    console.error(err);
+                }
+            } else {
+                alert("Please install MetaMask!");
+            }
+        }
+
+        async function updateBalance(address) {
+            try {
+                if (!provider) return;
+                const bal = await provider.getBalance(address);
+                const balOne = parseFloat(ethers.utils.formatEther(bal)).toFixed(2);
+                const el = document.getElementById("wallet-balance");
+                if (el) {
+                    el.innerText = balOne + " ONE";
+                    el.style.display = "block";
+                }
+            } catch (e) { console.error("Balance update failed:", e); }
+        }
+
+        function setupListener() {
+            contract.on("GameRevealed", (player, pMove, cMove, result, payout) => {
+                signer.getAddress().then(myAddr => {
+                    if (player.toLowerCase() === myAddr.toLowerCase()) {
+                        let moves = ["🪨", "📄", "✂️"];
+                        let msg = "";
+
+                        // HIGHLIGHT CPU MOVE visually
+                        const cpuBtn = document.getElementById(`cpu-btn-${cMove}`);
+                        if (cpuBtn) {
+                            cpuBtn.classList.remove("dimmed");
+                            cpuBtn.classList.add("selected");
+                            cpuBtn.style.borderColor = "#04B1E7"; // Blue for CPU
+                            cpuBtn.style.boxShadow = "0 0 20px #04B1E7";
+                        }
+
+                        if (result === "Win") {
+                            msg = getMsg('win');
+                            let payoutOne = ethers.utils.formatEther(payout);
+                            msg += ` [+${payoutOne} ONE]`;
+
+                            // SHOW VICTORY MODAL
+                            showVictory();
+
+                            // Update Balance after delay (allow block processing)
+                            setTimeout(() => updateBalance(myAddr), 2000);
+
+                        } else if (result === "Draw") {
+                            msg = getMsg('draw');
+                        } else {
+                            msg = getMsg('lose');
+                        }
+
+                        document.getElementById("status").innerText = msg;
+
+                        // Wait a bit before resetting so user sees the result
+                        setTimeout(() => {
+                            resetUI();
+                        }, 5000); // 5 seconds delay to read result
+                    }
+                });
+            });
+        }
+
+        function showVictory() {
+            const modal = document.getElementById("victory-modal");
+            modal.style.display = "flex";
+
+            setTimeout(() => {
+                modal.style.display = "none";
+            }, 5000);
+        }
+
+        function closeVictory() {
+            document.getElementById("victory-modal").style.display = "none";
+        }
+
+        function disconnectWallet() {
+            // Emulate disconnect
+            isConnected = false;
+            signer = null;
+            contract = null;
+            document.getElementById("wallet-btn").innerText = "Connect Wallet";
+            document.getElementById("dropdown").classList.remove("show");
+            document.getElementById("status").innerText = "Disconnected.";
+
+            // Hide Balance
+            const el = document.getElementById("wallet-balance");
+            if (el) el.style.display = "none";
+        }
+        async function checkExistingGame(address) {
+            try {
+                const game = await contract.games(address);
+                // game.commit is bytes32. If 0x00...00, no game.
+                if (game.commit !== "0x0000000000000000000000000000000000000000000000000000000000000000") {
+                    const currentBlock = await provider.getBlockNumber();
+                    const timeoutBlock = game.commitBlock.add(250); // REVEAL_TIMEOUT
+
+                    if (currentBlock < timeoutBlock.toNumber()) {
+                        // ACTIVE PENDING GAME
+                        const remaining = timeoutBlock.toNumber() - currentBlock;
+                        document.getElementById("status").innerText = `⚠️ Pending Game Found! Waiting for timeout... (~${remaining} blocks)`;
+                        document.getElementById("status").style.color = "#ffdd57"; // Yellow warning
+
+                        // Disable buttons
+                        disableAllButtons();
+
+                        // Poll/Countdown
+                        setTimeout(() => checkExistingGame(address), 5000);
+                    } else {
+                        // Game expired. Safe to play.
+                        console.log("Found expired game. Overwrite allowed.");
+                    }
+                }
+            } catch (err) {
+                console.error("Error checking game status:", err);
+            }
+        }
+
+        function disableAllButtons() {
+            [0, 1, 2].forEach(m => {
+                const btn = document.getElementById(`btn-${m}`);
+                if (btn) {
+                    btn.classList.add("dimmed");
+                    btn.style.pointerEvents = "none";
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
